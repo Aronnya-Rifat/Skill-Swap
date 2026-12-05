@@ -1,64 +1,65 @@
-# Nabil Paribahan Route Scraper
+# Skill Swap
 
-A Python scraper that turns public bus schedules into structured JSON. It discovers routes on the Nabil Paribahan website and collects available trips, coach numbers, fares, and boarding and dropping points.
+Skill Swap is a full-stack prototype for peer-to-peer skill exchanges. The app, called **SkillSync** in the interface, lets people list what they can teach, find offers that match what they want to learn, and propose a swap session.
 
-## How it works
+## What you can explore
 
-1. Requests and lxml collect route links from the operator's website.
-2. Selenium loads each schedule in Chrome and reads the boarding and dropping points from the trip dialogs. If the current schedule has no trips, the script tries the next-day view.
-3. The script saves an accumulating checkpoint after each processed route and writes a final JSON file when the run completes.
+- **Skill discovery.** Add skills to your offers and wishlist. The frontend ranks people using the overlap between their offers and your wishlist.
+- **Swap requests.** Propose a session and track the request as its status changes.
+- **Calendar and reviews.** See sessions in a calendar view and leave feedback after a completed swap.
 
-The pipeline is implemented in [main.py](main.py). It retries failed page loads and depends on the live website's markup and availability.
+This prototype is intended for local use with fictional accounts and disposable passwords. Public deployment requires password hashing and server-side authorization for account and swap actions.
 
-## Run locally
+## Project structure
 
-Install Python 3 and Google Chrome. Selenium uses Chrome WebDriver to load the schedules. If automatic driver setup fails, install a compatible ChromeDriver and add it to your `PATH`.
+| Directory | Stack and responsibility |
+| --- | --- |
+| [frontend/](frontend/) | React, JavaScript, and Vite for skill discovery and swap management |
+| [backend/](backend/) | Flask API and parameterized PostgreSQL queries using psycopg2 |
 
-Clone this repository, open its root, and create a virtual environment.
+The frontend calls the backend through [api.js](frontend/src/api.js). The routes in [app.py](backend/app.py) cover skills, offers, wants, requests, calendar entries, and reviews.
+
+## Local development
+
+Use Python 3, an up-to-date Node.js 22 release with npm, and a local PostgreSQL database. The API requires a database with the application's schema already loaded. The public source does not include schema migrations or seed data. The database tables used by the API include `users`, `skills`, `user_offers`, `user_wants`, `swap_requests`, and `reviews`.
+
+### Start the API
+
+From the repository root, open the backend and create a virtual environment.
 
 ```sh
+cd backend
 python -m venv .venv
 ```
 
-Activate it with `source .venv/bin/activate` on macOS or Linux, or `.\.venv\Scripts\Activate.ps1` in PowerShell. Install dependencies using the filename committed in this repository.
+Activate it with `source .venv/bin/activate` on macOS or Linux, or `.\.venv\Scripts\Activate.ps1` in PowerShell. Install the dependencies.
 
 ```sh
-python -m pip install -r requirements.txt.txt
-python main.py
+python -m pip install -r requirements.txt
 ```
 
-Run the scraper only where you have permission to access and collect the source data.
+Set `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` in the terminal environment using the credentials for your local development database. Then start Flask.
 
-## Output
-
-The script writes two files in the directory where you run it.
-
-| File | Contents |
-| --- | --- |
-| `nabil_trips.json` | The final list of trip records |
-| `nabil_checkpoint.json` | The records collected through the most recently processed route |
-
-The checkpoint is a partial export you can inspect if a run stops. A new run starts from the beginning and overwrites the output files it writes.
-
-### Example output
-
-This sample illustrates the shape of the data using fictional trip details.
-
-```json
-[
-  {
-    "URL": "https://example.com/routes/dhaka-panchagarh",
-    "Operator": "Nabil Paribahan",
-    "Bus Type": "AC",
-    "Route": "Dhaka to Panchagarh",
-    "Coach": "37",
-    "Starting Point": "Gabtoli",
-    "Ending Point": "Panchagarh",
-    "Fare": "1200",
-    "Boarding Points": ["Gabtoli", "Kallyanpur"],
-    "Dropping Points": ["Panchagarh"]
-  }
-]
+```sh
+python app.py
 ```
 
-Missing fares can appear as `null`, and boarding or dropping point lists can be empty. Inspect the output before using it as a timetable or dataset.
+Open [the API root](http://127.0.0.1:5000/) to check that Flask is responding. Database-backed features require the schema described above.
+
+### Start the frontend
+
+In your local copy of [frontend/src/api.js](frontend/src/api.js), set `API_URL` to `http://127.0.0.1:5000` before trying the sign-up and swap workflows. In a second terminal at the repository root, run the following commands.
+
+```sh
+cd frontend
+npm ci
+npm run dev
+```
+
+Open the URL shown by Vite. The app uses the `/Skill-Swap/` base path. You can also run `npm run lint` and `npm run build` from `frontend/`.
+
+## Next steps
+
+- Add reproducible database migrations and demo data.
+- Hash passwords and enforce authorization on the server.
+- Move the API base URL to environment configuration and add a test for the swap request flow.
